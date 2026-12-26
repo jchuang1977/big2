@@ -1,0 +1,58 @@
+# 大老二・青桌
+
+Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調整見 [實作計畫](docs/PLAN.md)。JQKA2 不合法、A2345 比 5 花色、不採顧牌，全部不計倍率與籌碼。
+
+## 開發
+
+需要 JDK 17、Android SDK 35。將個人的 SDK 路徑寫入未追蹤的 local.properties。
+
+```powershell
+.\gradlew.bat :game-core:test :server:test :app:assembleDebug :server:installDist
+```
+
+App、game-core、server 各司手機 UI、共用規則／AI、伺服器裁定。伺服器只傳每位玩家可見的快照，不能以手機或房主上傳的完整牌局取代伺服器裁定。
+
+## 本機測試服務
+
+```powershell
+.\server\build\install\server\bin\server.bat
+```
+
+預設只監聽 127.0.0.1:8787；GET /health 是健康檢查，WebSocket 路徑為 /play。debug APK 的預設測試網址為 ws://127.0.0.1:8787/play，需對**選定的測試裝置**使用 ADB reverse：
+
+```powershell
+adb -s YOUR_AUTHORIZED_SERIAL reverse tcp:8787 tcp:8787
+```
+
+debug 僅允許 localhost、127.0.0.1、模擬器 10.0.2.2 的明文測試流量。release 需要 wss://，不允許全域明文或停用憑證驗證。App「設定」可填入正式服務網址。
+
+若舊版 Android 無法使用 ADB reverse，可建置只額外允許指定區網主機的測試版：
+
+```powershell
+.\gradlew.bat '-Pbig2TestHost=192.168.1.34' :app:assembleDebug
+.\scripts\Start-TestServer.ps1 -Bind '0.0.0.0'
+```
+
+本次 m8 安裝包採此區網設定，預設連到電腦 192.168.1.34:8787；需保持同區網與電腦服務運行。這個額外明文例外只存在 debug 版本。測試服務以隱藏視窗啟動，PID 與日誌放在忽略的 .android-local 目錄；請勿重複啟動佔用同一埠的服務。
+
+本機測試服務需要此電腦保持運行，ADB reverse 在裝置離線後可能需要重設；不等於已部署的網際網路對戰服務。
+
+## 對外部署範本
+
+準備可用的 DNS 網域及 Docker 主機，設定 BIG2_DOMAIN 後執行 docker compose up --build -d。Caddy 處理 TLS 並轉送 WebSocket。App 服務網址為 wss://YOUR_DOMAIN/play。這是部署範本，需在實際主機驗證憑證、DNS、容量與備份；本次未購買主機／網域。
+
+單一伺服器使用每房原子替換的 JSON journal，放在 BIG2_DATA（預設 server-data），支援事件／動作去重保存。選用 journal 是為保持首版部署簡單；尚無多節點資料庫與主備切換。程序重啟時，未結束的牌局標為系統中止、不算勝負，玩家可回房再開一局。
+
+資料目錄含完整牌局與訪客席位憑證，僅授權服務帳號讀寫，勿放在公開網頁根目錄或提交版本控制。日誌不輸出手牌與訪客憑證。正式公開服務還需依使用規模驗證建房限制、網路防護、備份還原與成本。
+
+## 已知的產品邊界
+
+- 訪客身份與最近 40 局回顧留在手機，不提供跨裝置帳號找回。
+- 私人邀請連結會帶入房號，玩家確認加入後才進房。
+- 自選牌背只在本人手機顯示，沒有圖片上傳、聊天、排名、商城或籌碼。
+- 補 AI 後會清除真人準備狀態；所有真人重新同意配置後才開局。
+- 每手 30 秒。暫離／斷線回來時，當前已開始的本人回合仍由 AI 接手，下個本人回合恢復；主動放棄則不再接回本局。
+- 全部真人斷線或暫離 90 秒後關房；主動放棄至無真人席位時立即關房。
+- 回顧保存本人實際觀測到的畫面；斷線期間會保留公開出牌事件，但不憑空補造未觀測的本人歷史快照。
+
+實際測試結果與未驗證項目記錄於 docs/VERIFICATION.md；未完成的實測不視為通過。

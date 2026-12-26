@@ -1,0 +1,24 @@
+services:
+  game:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - game-data:/data
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "443:443"
+      - "80:80"
+    environment:
+      BIG2_DOMAIN: ${BIG2_DOMAIN:?Set BIG2_DOMAIN to your game hostname}
+    volumes:
+      - ./server/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - game
+volumes:
+  game-data:
+  caddy-data:
