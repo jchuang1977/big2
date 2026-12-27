@@ -4,6 +4,8 @@ Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調
 
 目前試玩版：[0.1.1 APK](releases/Big2-v0.1.1-pcct00-test.apk)。此版修正可用高度較短的橫向結算畫面，避免再玩／回顧文字被裁切；PCCT00 的測試範圍與結果見 [PCCT00 驗證紀錄](docs/VERIFICATION-PCCT00.md)。
 
+目前原始碼已加入三位寫實風格的 AI 牌友頭像，顯示於單機牌桌、線上 AI 席位與等待房；保留 AI 身分標示，出牌者以金色外框提示。原圖、匯出方式與生成提示詞見 [AI 頭像素材](assets/ai-avatars/README.md)。上述已發布的 0.1.1 APK 尚未包含這項更新。
+
 ## 開發
 
 需要 JDK 17、Android SDK 35。將個人的 SDK 路徑寫入未追蹤的 local.properties。
