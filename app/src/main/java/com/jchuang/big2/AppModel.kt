@@ -29,8 +29,11 @@ data class Ui(
     val connection: String = "尚未連線", val connected: Boolean = false, val selected: Set<Int> = emptySet(),
     val records: List<Record> = emptyList(), val pendingImage: Bitmap? = null, val backVersion: Int = 0,
     val imageLoading: Boolean = false, val joinCode: String = "", val practice: Int = 0, val practiceFeedback: String = "",
-    val serverOffset: Long = 0, val onlineHint: Boolean = false, val avatar: Int = 0
+    val serverOffset: Long = 0, val onlineHint: Boolean = false, val avatar: Int = 0,
+    val noLegalMove: Boolean = false
 )
+
+private data class SelectionTurn(val source:String,val gameId:String,val revision:Long,val decision:Decision)
 
 class AppModel(app: Application) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("big2",0)
@@ -40,6 +43,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private var network: Job? = null
     private var session: DefaultClientWebSocketSession? = null
     private var active = true
+    private var selectionTurn:SelectionTurn? = null
+    private var selectionJob:Job? = null
     private var frames = mutableListOf<FrameView>()
     private var localFrames = mutableListOf<FrameView>()
     private var frameGame = ""
@@ -71,7 +76,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun update(f:(Ui)->Ui) { _ui.update(f) }
     fun message(text:String) = update { it.copy(message=text) }
     fun clearMessage() = message("")
-    fun page(page:String) { update { it.copy(page=page,selected=emptySet()) } }
+    fun page(page:String) { selectionJob?.cancel();selectionTurn=null;update { it.copy(page=page,selected=emptySet(),noLegalMove=false) } }
     fun name(value:String) { update { it.copy(name=value.take(18)) };prefs.edit().putString("name",value.take(18)).apply() }
     fun avatar(value:Int) {
         if(value !in 0 until AVATAR_COUNT)return
@@ -79,13 +84,13 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     fun endpoint(value:String) { update { it.copy(endpoint=value.trim()) };prefs.edit().putString("endpoint",value.trim()).apply() }
     fun code(value:String) = update { it.copy(joinCode=value.filter(Char::isDigit).take(6)) }
-    fun select(card:Int) = update { it.copy(selected=if(card in it.selected)it.selected-card else it.selected+card) }
-    fun clearSelection() = update { it.copy(selected=emptySet()) }
+    fun select(card:Int) { selectionJob?.cancel();update { it.copy(selected=if(card in it.selected)it.selected-card else it.selected+card,noLegalMove=false) } }
+    fun clearSelection() { selectionJob?.cancel();update { it.copy(selected=emptySet(),noLegalMove=false) } }
     fun startLocal() { localFrames.clear(); val g=Engine.newGame();page("local");setLocal(g) }
     private fun setLocal(g:Game) {
         if(localFrames.lastOrNull()?.revision!=g.revision)localFrames.add(FrameView(g.hands[0],g.table,g.turn,g.hands.map { it.size },g.revision))
         prefs.edit().putString("local",gson.toJson(g)).putString("frames",gson.toJson(localFrames)).apply()
-        update { it.copy(local=g,selected=emptySet()) }
+        update { it.copy(local=g,selected=emptySet(),noLegalMove=false) }
         if(g.winner>=0) finish(Record(g.id,"offline",if(g.winner==0)"勝" else "負",System.currentTimeMillis(),g.events,localFrames.toList(),listOf(ui.value.name,"電腦 2","電腦 3","電腦 4"),0))
     }
     private fun capture(frame:FrameView) { if(frames.lastOrNull()?.revision!=frame.revision)frames.add(frame) }
@@ -107,13 +112,27 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             try { ui.value.local?.let { setLocal(Engine.pass(it,0)) } } catch(_:IllegalArgumentException){message("重新領牌或首出時不能 Pass。")}
         } else ui.value.online?.let { send(Command("PASS",revision=it.revision,turnId=it.revision,gameId=it.gameId,actionId=UUID.randomUUID().toString())) }
     }
-    fun hint() {
-        val g=ui.value.local?:return
-        if(g.turn!=0 || g.winner>=0)return
-        viewModelScope.launch {
-            val move=withContext(Dispatchers.Default) { Engine.choose(Decision(g.hands[0],g.table,g.opening)) }
-            if(ui.value.local?.revision!=g.revision)return@launch
-            update { it.copy(selected=move.toSet(),message=if(move.isEmpty())"沒有能壓過的牌，可以 Pass。" else "提示：${Engine.combo(move)!!.kind.title}。仍由您決定是否出牌。") }
+    private fun currentSelectionTurn(s:Ui):SelectionTurn? {
+        if(s.page=="local")s.local?.let { g ->
+            if(g.winner<0 && g.turn==0)return SelectionTurn("local",g.id,g.revision,Decision(g.hands[0],g.table,g.opening,0 in g.passed))
+        }
+        if(s.page=="lobby" && s.connected)s.online?.let { r ->
+            if(r.gameId.isNotEmpty() && r.winner<0 && !r.aborted && r.turn==r.you && r.myTurnControl)
+                return SelectionTurn("online",r.gameId,r.revision,Decision(r.hand,r.table,r.opening,r.you in r.passed))
+        }
+        return null
+    }
+    fun prepareSelection() {
+        val turn=currentSelectionTurn(ui.value)
+        if(turn==selectionTurn)return
+        selectionTurn=turn
+        selectionJob?.cancel()
+        update { it.copy(selected=emptySet(),noLegalMove=false) }
+        if(turn==null)return
+        selectionJob=viewModelScope.launch {
+            val move=withContext(Dispatchers.Default) { Engine.choose(turn.decision) }
+            if(selectionTurn==turn && currentSelectionTurn(ui.value)==turn)
+                update { it.copy(selected=move.toSet(),noLegalMove=move.isEmpty()) }
         }
     }
 

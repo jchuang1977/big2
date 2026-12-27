@@ -175,10 +175,11 @@ class MainActivity:ComponentActivity() {
     LaunchedEffect(r.deadline){while(true){now=System.currentTimeMillis();delay(250)}}
     val done=r.winner>=0 || r.aborted
     val myTurn=r.turn==r.you && !done && (!online || (s.connected && r.myTurnControl))
+    LaunchedEffect(r.gameId,r.revision,myTurn){m.prepareSelection()}
     Column(Modifier.fillMaxSize().paint(painterResource(R.drawable.jade_table_v2),sizeToIntrinsics=false,contentScale=ContentScale.Crop)) {
         Row(Modifier.fillMaxWidth().height(44.dp).background(Dark.copy(alpha=.9f)).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
             TextButton(onClick=back){Text("離開")}
-            Text(if(r.aborted)"系統中止 · 不計勝負" else if(r.winner>=0)"${r.seats[r.winner].name} 勝出" else if(myTurn)"輪到您出牌" else "${r.seats[r.turn].name} 思考中",Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold)
+            Text(if(r.aborted)"系統中止 · 不計勝負" else if(r.winner>=0)"${r.seats[r.winner].name} 勝出" else if(myTurn && s.noLegalMove)"沒有可壓過的牌，可 Pass" else if(myTurn)"輪到您出牌" else "${r.seats[r.turn].name} 思考中",Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold)
             if(online && !done){val seconds=((r.deadline-now-s.serverOffset+999)/1000).coerceIn(0,30);Text("${seconds}s",color=if(seconds<=5)Color(0xFFFFB4AB) else Gold,fontSize=18.sp);Text(" · ${s.connection}",fontSize=10.sp)}
             TextButton(onClick={last=true}){Text("紀錄")};TextButton(onClick=rules){Text("規則")}
         }
@@ -205,7 +206,6 @@ class MainActivity:ComponentActivity() {
             Text("您 ${r.hand.size} 張",fontSize=12.sp,color=Gold)
             TextButton(onClick={grid=true},enabled=!done){Text("展開牌")}
             TextButton(onClick=m::clearSelection,enabled=s.selected.isNotEmpty()){Text("取消")}
-            if(!online)TextButton(onClick=m::hint,enabled=myTurn){Text("提示")}
             Spacer(Modifier.weight(1f))
             OutlinedButton(onClick=m::pass,enabled=myTurn && r.table.isNotEmpty() && !r.opening){Text("Pass")}
             Button(onClick=m::play,enabled=myTurn && s.selected.isNotEmpty()){Text("出牌")}
