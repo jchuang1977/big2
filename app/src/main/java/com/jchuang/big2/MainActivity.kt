@@ -20,6 +20,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -86,7 +88,7 @@ class MainActivity:ComponentActivity() {
         when(s.page) {
             "home"->Home(s,m,{rules=true})
             "local"->s.local?.let { g ->
-                Table(s,m,Snapshot("",false,0,0,listOf(SeatView(s.name,false,true,true,g.hands[0].size))+(1..3).map { SeatView("電腦 ${it+1}",true,true,true,g.hands[it].size) },
+                Table(s,m,Snapshot("",false,0,0,listOf(SeatView(s.name,false,true,true,g.hands[0].size,avatar=s.avatar))+(1..3).map { SeatView("電腦 ${it+1}",true,true,true,g.hands[it].size) },
                     gameId=g.id,revision=g.revision,turn=g.turn,table=g.table,hand=g.hands[0],passed=g.passed,opening=g.opening,winner=g.winner,events=g.events),false,{m.page("home")},{rules=true})
             }
             "lobby"-> {
@@ -139,6 +141,7 @@ class MainActivity:ComponentActivity() {
         Text(s.connection,color=Gold)
         if(!s.connected)OutlinedButton(onClick=m::reconnect){Text("重試連線")}
         OutlinedTextField(s.name,m::name,label={Text("暱稱")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        AvatarChoice(s.avatar,m::avatar)
         Text("建立新桌",fontSize=22.sp,fontWeight=FontWeight.Bold)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick={m.create(true)},enabled=s.connected){Text("建立公開房")};OutlinedButton(onClick={m.create(false)},enabled=s.connected){Text("建立私人房")}}
         Text("加入朋友的牌桌",fontSize=20.sp)
@@ -157,7 +160,7 @@ class MainActivity:ComponentActivity() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(s.connection,color=Gold)
         if(!r.publicRoom){Text("房號 ${r.roomId}",fontSize=28.sp,fontWeight=FontWeight.Bold);OutlinedButton(onClick={context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply{type="text/plain";putExtra(Intent.EXTRA_TEXT,"一起玩大老二！房號 ${r.roomId}\nbig2://join?room=${r.roomId}")},"邀請朋友"))}){Text("分享邀請")}}
-        r.seats.forEachIndexed { i,seat -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text("${i+1}",Modifier.width(32.dp),color=Gold,fontSize=24.sp);if(seat.ai){AiAvatar(r.seats.take(i).count { it.ai });Spacer(Modifier.width(12.dp))};Column(Modifier.weight(1f)){Text(seat.name+(if(i==r.you)"（您）" else ""));Text(if(seat.ai)"AI 補位" else if(seat.ready)"已準備" else if(seat.online)"等待準備" else "等待加入／暫離",fontSize=12.sp)}}} }
+        r.seats.forEachIndexed { i,seat -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text("${i+1}",Modifier.width(32.dp),color=Gold,fontSize=24.sp);if(seat.name!="等待加入"){PlayerAvatar(if(seat.ai)r.seats.take(i).count { it.ai } else seat.avatar);Spacer(Modifier.width(12.dp))};Column(Modifier.weight(1f)){Text(seat.name+(if(i==r.you)"（您）" else ""));Text(if(seat.ai)"AI 補位" else if(seat.ready)"已準備" else if(seat.online)"等待準備" else "等待加入／暫離",fontSize=12.sp)}}} }
         Text("房規：青桌四人休閒版\nAI 席位會清楚標示；配置變更後，每位真人都需重新同意並準備。",fontSize=12.sp)
         if(r.host==r.you)Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={m.send(Command("BOTS"))},enabled=s.connected){Text("以 AI 補齊")};TextButton(onClick={m.send(Command("REMOVE_BOTS"))},enabled=s.connected){Text("移除 AI")}}
         Button(onClick={m.send(Command("READY"))},enabled=s.connected && !r.seats[r.you].ready,modifier=Modifier.fillMaxWidth().heightIn(min=52.dp)){Text("同意房規與 AI 配置並準備")}
@@ -172,8 +175,8 @@ class MainActivity:ComponentActivity() {
     LaunchedEffect(r.deadline){while(true){now=System.currentTimeMillis();delay(250)}}
     val done=r.winner>=0 || r.aborted
     val myTurn=r.turn==r.you && !done && (!online || (s.connected && r.myTurnControl))
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.fillMaxSize().paint(painterResource(R.drawable.jade_table_v2),sizeToIntrinsics=false,contentScale=ContentScale.Crop)) {
+        Row(Modifier.fillMaxWidth().height(44.dp).background(Dark.copy(alpha=.9f)).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
             TextButton(onClick=back){Text("離開")}
             Text(if(r.aborted)"系統中止 · 不計勝負" else if(r.winner>=0)"${r.seats[r.winner].name} 勝出" else if(myTurn)"輪到您出牌" else "${r.seats[r.turn].name} 思考中",Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold)
             if(online && !done){val seconds=((r.deadline-now-s.serverOffset+999)/1000).coerceIn(0,30);Text("${seconds}s",color=if(seconds<=5)Color(0xFFFFB4AB) else Gold,fontSize=18.sp);Text(" · ${s.connection}",fontSize=10.sp)}
@@ -183,9 +186,9 @@ class MainActivity:ComponentActivity() {
             listOf((r.you+1)%4,(r.you+2)%4,(r.you+3)%4).forEach { seat ->
                 val p=r.seats[seat]
                 Row(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(seat==r.turn&&!done)Color(0xFF3F6850)else Color(0xFF17483B)).padding(6.dp),verticalAlignment=Alignment.CenterVertically){
-                    if(p.ai)AiAvatar(r.seats.take(seat).count { it.ai },seat==r.turn&&!done)
-                    else BackCard(m,s.backVersion,Modifier.size(21.dp,30.dp))
+                    PlayerAvatar(if(p.ai)r.seats.take(seat).count { it.ai } else p.avatar,seat==r.turn&&!done)
                     Column(Modifier.weight(1f).padding(start=7.dp)){Text(p.name+(if(p.ai)" · AI"else if(p.temporary)" · 代打"else ""),fontSize=11.sp,maxLines=1);Text("${p.count} 張"+(if(seat in r.passed)" · Pass"else ""),fontSize=12.sp,color=Gold)}
+                    if(p.count>0)BackCard(m,s.backVersion,Modifier.size(16.dp,24.dp))
                 }
             }
         }
@@ -197,7 +200,8 @@ class MainActivity:ComponentActivity() {
         Row(Modifier.fillMaxWidth().height(84.dp).horizontalScroll(rememberScrollState()).padding(horizontal=12.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.Bottom) {
             r.hand.forEach { c -> Box(Modifier.padding(bottom=if(c in s.selected)10.dp else 0.dp)){PlayingCard(c,c in s.selected,{if(myTurn)m.select(c)})} }
         }
-        Row(Modifier.fillMaxWidth().heightIn(min=50.dp).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min=50.dp).background(Dark.copy(alpha=.9f)).padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            PlayerAvatar(r.seats[r.you].avatar,myTurn,28.dp)
             Text("您 ${r.hand.size} 張",fontSize=12.sp,color=Gold)
             TextButton(onClick={grid=true},enabled=!done){Text("展開牌")}
             TextButton(onClick=m::clearSelection,enabled=s.selected.isNotEmpty()){Text("取消")}
@@ -211,10 +215,34 @@ class MainActivity:ComponentActivity() {
     if(last)AlertDialog(onDismissRequest={last=false},title={Text("公開出牌紀錄")},text={Column(Modifier.verticalScroll(rememberScrollState())){r.events.takeLast(25).forEach { e ->Text("${r.seats[e.seat].name}：${e.text} ${e.cards.joinToString(" ",transform=Cards::label)}",fontSize=13.sp,modifier=Modifier.padding(vertical=3.dp))}}},confirmButton={TextButton(onClick={last=false}){Text("關閉")}})
 }
 
-@Composable private fun AiAvatar(index:Int,active:Boolean=false) {
-    val image=when(index){0->R.drawable.ai_avatar_1;1->R.drawable.ai_avatar_2;else->R.drawable.ai_avatar_3}
+@Composable private fun PlayerAvatar(index:Int,active:Boolean=false,size:Dp=40.dp) {
+    val image=when(index){0->R.drawable.ai_avatar_1;1->R.drawable.ai_avatar_2;2->R.drawable.ai_avatar_3;3->R.drawable.player_avatar_4;4->R.drawable.player_avatar_5;5->R.drawable.player_avatar_6;6->R.drawable.player_avatar_7;7->R.drawable.player_avatar_8;8->R.drawable.player_avatar_9;else->R.drawable.ai_avatar_1}
     Image(painterResource(image),contentDescription=null,contentScale=ContentScale.Crop,
-        modifier=Modifier.size(40.dp).clip(CircleShape).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF7D9C89),CircleShape))
+        modifier=Modifier.size(size).clip(CircleShape).border(if(active)2.dp else 1.dp,if(active)Gold else Color(0xFF7D9C89),CircleShape))
+}
+
+@Composable private fun AvatarChoice(selected:Int,choose:(Int)->Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+        PlayerAvatar(selected,size=56.dp)
+        Column { Text("我的頭像 · 牌友 ${selected+1}",color=Gold);Text("入房時分享給同桌玩家",fontSize=12.sp) }
+        TextButton(onClick={open=true}){Text("選擇頭像")}
+    }
+    if(open)AlertDialog(onDismissRequest={open=false},title={Text("選擇我的頭像")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("虛構人物肖像 · 選擇後自動儲存",fontSize=12.sp)
+            (0 until AVATAR_COUNT).toList().chunked(3).forEach { row ->
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    row.forEach { id ->
+                        Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if(id==selected)Green else Dark)
+                            .clickable{choose(id);open=false}.semantics{contentDescription="選擇頭像 ${id+1}";this.selected=id==selected}.padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                            PlayerAvatar(id,id==selected,64.dp);Text("牌友 ${id+1}",fontSize=12.sp)
+                        }
+                    }
+                }
+            }
+        }
+    },confirmButton={TextButton(onClick={open=false}){Text("關閉")}})
 }
 
 @Composable private fun PlayingCard(card:Int,selected:Boolean,onClick:()->Unit,small:Boolean=false,large:Boolean=false) {
@@ -232,7 +260,7 @@ class MainActivity:ComponentActivity() {
     val bitmap=remember(version){if(m.backFile.exists())BitmapFactory.decodeFile(m.backFile.path)?.asImageBitmap()else null}
     Box(modifier.clip(RoundedCornerShape(4.dp)).background(Green).border(1.dp,Gold,RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){
         if(bitmap!=null)Image(bitmap,"我的牌背",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-        else Text("◆",color=Gold,fontSize=16.sp)
+        else Image(painterResource(R.drawable.jade_card_back_v2),"翡翠金紋牌背",Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
     }
 }
 

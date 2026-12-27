@@ -8,6 +8,36 @@ import java.nio.file.Files
 import java.util.UUID
 
 class HubTest {
+    @Test fun avatarsAreSharedAndSurviveReconnectAndRestart() {
+        val dir=Files.createTempDirectory("big2-avatar").toFile()
+        val hub=Hub(dir)
+        val host=hub.connect(UUID.randomUUID().toString())
+        val guest=hub.connect(UUID.randomUUID().toString())
+        val room=hub.command(host,Command("CREATE",avatar=8)).snapshot!!.roomId
+        val joined=hub.command(guest,Command("JOIN",roomId=room,avatar=4)).snapshot!!
+        assertEquals(listOf(8,4),joined.seats.take(2).map { it.avatar })
+        assertEquals(joined.seats,hub.command(host,Command("SYNC")).snapshot!!.seats)
+        hub.disconnect(guest)
+        val returned=hub.connect(guest.token)
+        assertEquals(4,hub.command(returned,Command("SYNC")).snapshot!!.seats[1].avatar)
+        val restarted=Hub(dir)
+        assertEquals(listOf(8,4),restarted.command(restarted.connect(host.token),Command("SYNC")).snapshot!!.seats.take(2).map { it.avatar })
+        // Older clients omit this optional field and keep the first portrait.
+        assertEquals(0,Gson().fromJson("{\"type\":\"CREATE\"}",Command::class.java).avatar)
+        dir.deleteRecursively()
+    }
+    @Test fun invalidAvatarCannotCreateOrOccupyASeat() {
+        val dir=Files.createTempDirectory("big2-avatar-invalid").toFile()
+        val hub=Hub(dir)
+        val host=hub.connect(UUID.randomUUID().toString())
+        assertEquals("error",hub.command(host,Command("CREATE",avatar=-1)).type)
+        assertNull(hub.command(host,Command("SYNC")).snapshot)
+        val room=hub.command(host,Command("CREATE")).snapshot!!.roomId
+        val guest=hub.connect(UUID.randomUUID().toString())
+        assertEquals("error",hub.command(guest,Command("JOIN",roomId=room,avatar=AVATAR_COUNT)).type)
+        assertEquals("等待加入",hub.command(host,Command("SYNC")).snapshot!!.seats[1].name)
+        dir.deleteRecursively()
+    }
     @Test fun finishedWinnerNameSurvivesTheirDeparture() {
         var now=1000L
         val dir=Files.createTempDirectory("big2-finish").toFile()

@@ -8,7 +8,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.SecureRandom
 
-data class Seat(val token: String, val name: String, var ready: Boolean = false, val ai: Boolean = false, var resigned: Boolean = false)
+data class Seat(val token: String, val name: String, var ready: Boolean = false, val ai: Boolean = false, var resigned: Boolean = false, val avatar: Int = 0)
 data class Room(val id: String, val publicRoom: Boolean, var host: Int, val seats: MutableList<Seat?>,
     var game: Game? = null, var deadline: Long = 0, var mode: String = "", var aborted: Boolean = false,
     val actions: MutableSet<String> = mutableSetOf(), var updated: Long = 0, var lastHumanSeen: Long = 0)
@@ -79,15 +79,17 @@ class Hub(private val dataDir: File, private val clock: () -> Long = System::cur
                 "LIST" -> return list()
                 "SYNC" -> return find(client.token)?.let { Reply("snapshot", snapshot = view(it, client)) } ?: list()
                 "CREATE" -> {
+                    require(c.avatar in 0 until AVATAR_COUNT) { "請選擇可用頭像" }
                     require(find(client.token) == null) { "請先離開原房間" }
                     require(rooms.size < 256) { "房間已滿，請稍後再試" }
                     var id: String
                     do { id = (100000 + random.nextInt(900000)).toString() } while (id in rooms)
-                    val r = Room(id, c.publicRoom, 0, mutableListOf(Seat(client.token, name(c)), null, null, null), lastHumanSeen = clock())
+                    val r = Room(id, c.publicRoom, 0, mutableListOf(Seat(client.token, name(c), avatar = c.avatar), null, null, null), lastHumanSeen = clock())
                     rooms[id] = r
                     save(r)
                 }
                 "JOIN" -> {
+                    require(c.avatar in 0 until AVATAR_COUNT) { "請選擇可用頭像" }
                     val existing = find(client.token)
                     require(existing == null || existing.id == c.roomId) { "請先離開原房間" }
                     val r = rooms[c.roomId] ?: error("找不到房間，請確認房號")
@@ -95,7 +97,7 @@ class Hub(private val dataDir: File, private val clock: () -> Long = System::cur
                         require(r.game == null) { "本局已開始，請等待下一局" }
                         val free = r.seats.indexOfFirst { it == null }
                         require(free >= 0) { "房間已滿" }
-                        r.seats[free] = Seat(client.token, name(c))
+                        r.seats[free] = Seat(client.token, name(c), avatar = c.avatar)
                         resetReady(r)
                         save(r)
                     }
@@ -188,7 +190,7 @@ class Hub(private val dataDir: File, private val clock: () -> Long = System::cur
         val you = seatOf(r, c.token)
         return Snapshot(r.id, r.publicRoom, r.host, you, r.seats.mapIndexed { i, s ->
             SeatView(s?.name ?: "等待加入", s?.ai == true, s?.ready == true, s?.let { clients[it.token]?.away == false || it.ai } ?: false,
-                g?.hands?.get(i)?.size ?: 0, s != null && !s.ai && (s.resigned || clients[s.token]?.let { it.away || (g != null && it.resumeAfter >= g.revision && g.turn == i) } != false))
+                g?.hands?.get(i)?.size ?: 0, s != null && !s.ai && (s.resigned || clients[s.token]?.let { it.away || (g != null && it.resumeAfter >= g.revision && g.turn == i) } != false), s?.avatar ?: 0)
         }, gameId = g?.id ?: "", revision = g?.revision ?: 0, turn = g?.turn ?: -1,
             table = g?.table ?: emptyList(), hand = if (you >= 0) g?.hands?.get(you) ?: emptyList() else emptyList(),
             passed = g?.passed ?: emptySet(), opening = g?.opening ?: true, winner = g?.winner ?: -1,

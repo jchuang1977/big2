@@ -2,7 +2,7 @@ plugins { id("com.android.application"); kotlin("android"); id("org.jetbrains.ko
 android {
     namespace = "com.jchuang.big2"
     compileSdk = 35
-    defaultConfig { applicationId = "com.jchuang.big2"; minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "0.1.1" }
+    defaultConfig { applicationId = "com.jchuang.big2"; minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "0.1.2" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {

@@ -29,7 +29,7 @@ data class Ui(
     val connection: String = "尚未連線", val connected: Boolean = false, val selected: Set<Int> = emptySet(),
     val records: List<Record> = emptyList(), val pendingImage: Bitmap? = null, val backVersion: Int = 0,
     val imageLoading: Boolean = false, val joinCode: String = "", val practice: Int = 0, val practiceFeedback: String = "",
-    val serverOffset: Long = 0, val onlineHint: Boolean = false
+    val serverOffset: Long = 0, val onlineHint: Boolean = false, val avatar: Int = 0
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -52,7 +52,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val local = decode<Game>(prefs.getString("local",null),Game::class.java)
         _ui.value = Ui(name=prefs.getString("name","玩家")!!,
             endpoint=prefs.getString("endpoint",if(BuildConfig.DEBUG) "ws://${BuildConfig.TEST_HOST}:8787/play" else "")!!,
-            local=local,records=records,onlineHint=prefs.getBoolean("onlinePending",false))
+            local=local,records=records,onlineHint=prefs.getBoolean("onlinePending",false),avatar=prefs.getInt("avatar",0).coerceIn(0,AVATAR_COUNT-1))
         val savedFrames=decode<List<FrameView>>(prefs.getString("frames",null),object:TypeToken<List<FrameView>>(){}.type)
         if(local!=null) { localFrames=(savedFrames ?: emptyList()).toMutableList() }
         viewModelScope.launch {
@@ -73,6 +73,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     fun clearMessage() = message("")
     fun page(page:String) { update { it.copy(page=page,selected=emptySet()) } }
     fun name(value:String) { update { it.copy(name=value.take(18)) };prefs.edit().putString("name",value.take(18)).apply() }
+    fun avatar(value:Int) {
+        if(value !in 0 until AVATAR_COUNT)return
+        update { it.copy(avatar=value) };prefs.edit().putInt("avatar",value).apply()
+    }
     fun endpoint(value:String) { update { it.copy(endpoint=value.trim()) };prefs.edit().putString("endpoint",value.trim()).apply() }
     fun code(value:String) = update { it.copy(joinCode=value.filter(Char::isDigit).take(6)) }
     fun select(card:Int) = update { it.copy(selected=if(card in it.selected)it.selected-card else it.selected+card) }
@@ -175,8 +179,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             catch(_:Exception){message("傳送未確認，正在重新同步。");try{ws.close()}catch(_:Exception){} }
         }
     }
-    fun create(publicRoom:Boolean) = send(Command("CREATE",name=ui.value.name,publicRoom=publicRoom))
-    fun join(id:String=ui.value.joinCode) = send(Command("JOIN",roomId=id,name=ui.value.name))
+    fun create(publicRoom:Boolean) = send(Command("CREATE",name=ui.value.name,publicRoom=publicRoom,avatar=ui.value.avatar))
+    fun join(id:String=ui.value.joinCode) = send(Command("JOIN",roomId=id,name=ui.value.name,avatar=ui.value.avatar))
     fun leave() { send(Command("LEAVE"));clearSelection() }
     fun onlineHome() { send(Command("AWAY"));page("home") }
     fun lifecycle(foreground:Boolean) {

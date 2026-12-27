@@ -58,11 +58,12 @@ class WireTest {
             error("Timed out waiting for peer $seat")
         }
         try {
-            send(0,Command("CREATE"))
+            send(0,Command("CREATE",avatar=8))
             val room=next(0){it.snapshot!=null}.snapshot!!.roomId
-            for(i in 1..3){send(i,Command("JOIN",roomId=room));next(i){it.snapshot?.roomId==room}}
+            for(i in 1..3){send(i,Command("JOIN",roomId=room,avatar=i));next(i){it.snapshot?.roomId==room}}
             for(i in 0..3)send(i,Command("READY"))
             var snap=next(0){it.snapshot?.gameId?.isNotEmpty()==true}.snapshot!!
+            assertEquals(listOf(8,1,2,3),snap.seats.map { it.avatar })
             var steps=0
             while(snap.winner<0 && steps++<250){
                 val seat=snap.turn

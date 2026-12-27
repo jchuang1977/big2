@@ -2,9 +2,9 @@
 
 Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調整見 [實作計畫](docs/PLAN.md)。JQKA2 不合法、A2345 比 5 花色、不採顧牌，全部不計倍率與籌碼。
 
-目前試玩版：[0.1.1 APK](releases/Big2-v0.1.1-pcct00-test.apk)。此版修正可用高度較短的橫向結算畫面，避免再玩／回顧文字被裁切；PCCT00 的測試範圍與結果見 [PCCT00 驗證紀錄](docs/VERIFICATION-PCCT00.md)。
+目前試玩版：[0.1.2 APK](releases/Big2-v0.1.2-m8-visual-test.apk)。新增可選玩家頭像、牌桌、預設牌背及 App icon，已在 m8 驗證；範圍與結果見 [0.1.2 視覺與連線驗證](docs/VERIFICATION-V0.1.2.md)。此版本尚未安裝至 PCCT00；先前 0.1.1 的結果見 [PCCT00 驗證紀錄](docs/VERIFICATION-PCCT00.md)。
 
-目前原始碼已加入三位寫實風格的 AI 牌友頭像，顯示於單機牌桌、線上 AI 席位與等待房；保留 AI 身分標示，出牌者以金色外框提示。原圖、匯出方式與生成提示詞見 [AI 頭像素材](assets/ai-avatars/README.md)。上述已發布的 0.1.1 APK 尚未包含這項更新。
+九張寫實風格的虛構人物頭像可在「線上大廳 → 選擇頭像」挑選，選擇保存在本機，建房／入房時分享給同桌。房內無法直接換頭像，需離房後重選。原始三張見 [AI 頭像素材](assets/ai-avatars/README.md)，新增頭像、icon、牌桌與牌背原圖及生成提示詞見 [視覺素材](assets/visual-refresh/README.md)。伺服器也須更新才能同步玩家選擇；只傳送內建素材編號，不上傳照片。AI 身分標示與金色回合外框保留，自訂照片牌背仍優先顯示。
 
 ## 開發
 

@@ -5,6 +5,7 @@ import java.util.UUID
 
 const val RULES = "funmily-custom-v1"
 const val PROTOCOL = 1
+const val AVATAR_COUNT = 9
 
 // rank 0..12 = 3,4,...,K,A,2; suit 0..3 = clubs,diamonds,hearts,spades.
 object Cards {
@@ -137,7 +138,7 @@ object Engine {
 }
 
 // Wire DTOs contain only player-visible data. Game is never a server response.
-data class SeatView(val name: String, val ai: Boolean, val ready: Boolean, val online: Boolean, val count: Int, val temporary: Boolean = false)
+data class SeatView(val name: String, val ai: Boolean, val ready: Boolean, val online: Boolean, val count: Int, val temporary: Boolean = false, val avatar: Int = 0)
 data class Snapshot(
     val roomId: String, val publicRoom: Boolean, val host: Int, val you: Int, val seats: List<SeatView>,
     val gameId: String = "", val revision: Long = 0, val turn: Int = -1, val table: List<Int> = emptyList(),
@@ -151,6 +152,6 @@ data class Command(
     val type: String = "", val protocol: Int = PROTOCOL, val rules: String = RULES,
     val roomId: String = "", val name: String = "玩家", val publicRoom: Boolean = true,
     val cards: List<Int> = emptyList(), val revision: Long = -1, val turnId: Long = -1,
-    val gameId: String = "", val actionId: String = ""
+    val gameId: String = "", val actionId: String = "", val avatar: Int = 0
 )
 data class Reply(val type: String, val snapshot: Snapshot? = null, val rooms: List<RoomInfo> = emptyList(), val message: String = "")
