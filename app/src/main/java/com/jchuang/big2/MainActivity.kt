@@ -187,7 +187,7 @@ class MainActivity:ComponentActivity() {
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(4.dp),contentAlignment=Alignment.Center) {
-            if(done)Column(horizontalAlignment=Alignment.CenterHorizontally){Text(if(r.aborted)"本局中止"else if(r.winner==r.you)"您贏了！"else "下局再挑戰",fontSize=26.sp,color=Gold,fontWeight=FontWeight.Bold);Text("只記勝負 · 不計籌碼",fontSize=12.sp);Row{Button(onClick={if(online)m.send(Command("REMATCH"))else m.startLocal()}){Text("再玩一局")};TextButton(onClick={m.page("records")}){Text("回顧本局")}}}
+            if(done)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=16.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){Column{Text(if(r.aborted)"本局中止"else if(r.winner==r.you)"您贏了！"else "下局再挑戰",fontSize=22.sp,color=Gold,fontWeight=FontWeight.Bold);Text("只記勝負 · 不計籌碼",fontSize=12.sp)};Spacer(Modifier.width(16.dp));Button(onClick={if(online)m.send(Command("REMATCH"))else m.startLocal()},modifier=Modifier.heightIn(min=48.dp)){Text("再玩一局")};TextButton(onClick={m.page("records")},modifier=Modifier.heightIn(min=48.dp)){Text("回顧本局")}}
             else if(r.table.isEmpty())Text(if(r.opening)"首出須包含梅花 3"else "重新領牌 · 可選任意合法牌型",color=Color(0xFFBED0B6))
             else Column(horizontalAlignment=Alignment.CenterHorizontally){Text(Engine.combo(r.table)?.kind?.title?:"",fontSize=11.sp,color=Gold);Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){r.table.forEach { PlayingCard(it,false,{},small=true) }}}
         }
@@ -294,7 +294,7 @@ private fun modeTitle(mode:String)=when(mode){"offline"->"單機";"online_human"
         OutlinedTextField(s.endpoint,m::endpoint,label={Text("對戰服務網址")},singleLine=true,modifier=Modifier.fillMaxWidth())
         Text(if(BuildConfig.DEBUG)"測試版：連接指定測試主機。對外服務請使用 wss:// 安全網址。"else "請填入管理者提供的 wss:// 網址。",fontSize=13.sp)
         Button(onClick=m::reconnect){Text("儲存並連線")}
-        Text("版本 0.1.0 · Android 8.0 以上\n訪客身份保存在本機。換手機或重新安裝不會帶回原身份。",fontSize=12.sp)
+        Text("版本 ${BuildConfig.VERSION_NAME} · Android 8.0 以上\n訪客身份保存在本機。換手機或重新安裝不會帶回原身份。",fontSize=12.sp)
     }
 }
 

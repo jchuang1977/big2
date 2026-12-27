@@ -2,6 +2,8 @@
 
 Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調整見 [實作計畫](docs/PLAN.md)。JQKA2 不合法、A2345 比 5 花色、不採顧牌，全部不計倍率與籌碼。
 
+目前試玩版：[0.1.1 APK](releases/Big2-v0.1.1-pcct00-test.apk)。此版修正可用高度較短的橫向結算畫面，避免再玩／回顧文字被裁切；PCCT00 的測試範圍與結果見 [PCCT00 驗證紀錄](docs/VERIFICATION-PCCT00.md)。
+
 ## 開發
 
 需要 JDK 17、Android SDK 35。將個人的 SDK 路徑寫入未追蹤的 local.properties。
