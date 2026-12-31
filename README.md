@@ -2,11 +2,13 @@
 
 Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調整見 [實作計畫](docs/PLAN.md)。JQKA2 不合法、A2345 比 5 花色、不採顧牌，全部不計倍率與籌碼。
 
-目前試玩版：[0.1.3 APK](releases/Big2-v0.1.3-m8-test.apk)。單機與線上均取消提示按鈕，每個可操作的新回合自動預選一組合法牌，仍由玩家決定出牌、修改或 Pass；手動取消／改牌不會被同回合更新覆蓋。沒有可壓過的牌時顯示文字，不會由預選功能自動 Pass。m8 實測範圍見 [0.1.3 驗證紀錄](docs/VERIFICATION-V0.1.3.md)。
+目前試玩版：[0.2.0 HD-2D APK](releases/Big2-v0.2.0-m8-hd2d-test.apk)。全 App 改為雨夜茶館風格，含九位像素牌友、角色姿勢、環境動態、新牌背與 icon；可選自動／完整／精簡動態。實作與隔離原則見 [HD-2D 說明](docs/HD2D_IMPLEMENTATION.md)，實機測試及限制見 [0.2.0 驗證紀錄](docs/VERIFICATION-V0.2.0.md)。
 
-0.1.2 的頭像、牌桌、牌背與 icon 繼續保留，先前結果見 [視覺與連線驗證](docs/VERIFICATION-V0.1.2.md)。新版尚未安裝至 PCCT00；先前 0.1.1 的結果見 [PCCT00 驗證紀錄](docs/VERIFICATION-PCCT00.md)。
+單機與線上保留每個可操作新回合的合法牌自動預選，仍由玩家決定出牌、修改或 Pass；手動取消／改牌不會被同回合更新覆蓋。沒有可壓過的牌時顯示文字，不會由預選功能自動 Pass。前版結果見 [0.1.3 驗證紀錄](docs/VERIFICATION-V0.1.3.md)。
 
-九張寫實風格的虛構人物頭像可在「線上大廳 → 選擇頭像」挑選，選擇保存在本機，建房／入房時分享給同桌。房內無法直接換頭像，需離房後重選。原始三張見 [AI 頭像素材](assets/ai-avatars/README.md)，新增頭像、icon、牌桌與牌背原圖及生成提示詞見 [視覺素材](assets/visual-refresh/README.md)。伺服器也須更新才能同步玩家選擇；只傳送內建素材編號，不上傳照片。AI 身分標示與金色回合外框保留，自訂照片牌背仍優先顯示。
+新版依使用者指示在 m8 驗證，未安裝至 PCCT00。先前結果見 [0.1.2 視覺與連線驗證](docs/VERIFICATION-V0.1.2.md)、[PCCT00 舊版驗證紀錄](docs/VERIFICATION-PCCT00.md)。
+
+九位虛構人物的像素頭像可在「線上大廳 → 選擇頭像」挑選，選擇保存在本機，建房／入房時分享給同桌。房內無法直接換頭像，需離房後重選；原本的頭像編號保持一致，只同步內建素材編號，不上傳照片。HD-2D 原圖及生成提示詞見 [茶館素材](assets/hd2d/README.md)。原始人物見 [AI 頭像素材](assets/ai-avatars/README.md)、[前版視覺素材](assets/visual-refresh/README.md)。AI 身分與回合標示保留，自訂照片牌背仍優先顯示。
 
 ## 開發
 

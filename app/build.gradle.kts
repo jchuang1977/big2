@@ -2,7 +2,7 @@ plugins { id("com.android.application"); kotlin("android"); id("org.jetbrains.ko
 android {
     namespace = "com.jchuang.big2"
     compileSdk = 35
-    defaultConfig { applicationId = "com.jchuang.big2"; minSdk = 26; targetSdk = 35; versionCode = 4; versionName = "0.1.3" }
+    defaultConfig { applicationId = "com.jchuang.big2"; minSdk = 26; targetSdk = 35; versionCode = 5; versionName = "0.2.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { compose = true; buildConfig = true }
     buildTypes {
@@ -24,6 +24,7 @@ val debugNetwork = tasks.register("generateDebugNetwork") {
 tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(debugNetwork) }
 kotlin { jvmToolchain(17) }
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     implementation(project(":game-core"))
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")

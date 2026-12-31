@@ -44,3 +44,17 @@ function Save-Big2Screen([string]$Name) {
     & $script:Big2Adb -s $script:Big2Serial pull /sdcard/big2-screen.png $path 2>&1 | Out-Null
     $path
 }
+function Scroll-Big2To([string]$Text) {
+    for($attempt=0;$attempt -lt 5;$attempt++) {
+        $doc=Read-Big2Ui
+        if(@($doc.SelectNodes('//node') | Where-Object {$_.text -eq $Text -or $_.'content-desc' -eq $Text}).Count -gt 0){return}
+        $scroll=$doc.SelectNodes('//node') | Where-Object {$_.scrollable -eq 'true' -and $_.class -ne 'android.widget.HorizontalScrollView'} | Select-Object -First 1
+        if(-not $scroll){throw "No vertical scroll container for: $Text"}
+        $bounds=[regex]::Match($scroll.bounds,'\[(\d+),(\d+)\]\[(\d+),(\d+)\]')
+        if(-not $bounds.Success){throw 'No scroll bounds'}
+        $x=([int]$bounds.Groups[1].Value+[int]$bounds.Groups[3].Value)/2
+        $top=[int]$bounds.Groups[2].Value;$bottom=[int]$bounds.Groups[4].Value
+        & $script:Big2Adb -s $script:Big2Serial shell input swipe ([int]$x) ([int]($bottom-($bottom-$top)*.15)) ([int]$x) ([int]($top+($bottom-$top)*.15)) 350
+    }
+    throw "UI target not found after bounded scrolling: $Text"
+}
