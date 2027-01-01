@@ -2,7 +2,9 @@
 
 Android 8.0+，Kotlin／Compose 四人休閒牌局。玩法基準及使用者調整見 [實作計畫](docs/PLAN.md)。JQKA2 不合法、A2345 比 5 花色、不採顧牌，全部不計倍率與籌碼。
 
-目前試玩版：[0.2.0 HD-2D APK](releases/Big2-v0.2.0-m8-hd2d-test.apk)。全 App 改為雨夜茶館風格，含九位像素牌友、角色姿勢、環境動態、新牌背與 icon；可選自動／完整／精簡動態。實作與隔離原則見 [HD-2D 說明](docs/HD2D_IMPLEMENTATION.md)，實機測試及限制見 [0.2.0 驗證紀錄](docs/VERIFICATION-V0.2.0.md)。
+目前試玩版：[0.2.0 HD-2D APK](releases/Big2-v0.2.0-m8-hd2d-test.apk)。全 App 改為雨夜茶館風格，含九位像素牌友、角色姿勢、環境動態、新牌背與 icon；可選自動／完整／精簡動態。實作與隔離原則見 [HD-2D 說明](docs/HD2D_IMPLEMENTATION.md)，其他牌類可重覆使用的流程見 [HD-2D 計畫](docs/PLAN-HD2D-CARD-GAMES.md)，實機測試及限制見 [0.2.0 驗證紀錄](docs/VERIFICATION-V0.2.0.md)。
+
+牌音、勝利、落敗效果使用原創短 WAV；音效依新牌局事件播放，可在設定或牌桌「動態」選單關閉。若要重新產生檔案，執行 `scripts/Generate-TeaSfx.ps1`。
 
 單機與線上保留每個可操作新回合的合法牌自動預選，仍由玩家決定出牌、修改或 Pass；手動取消／改牌不會被同回合更新覆蓋。沒有可壓過的牌時顯示文字，不會由預選功能自動 Pass。前版結果見 [0.1.3 驗證紀錄](docs/VERIFICATION-V0.1.3.md)。
 

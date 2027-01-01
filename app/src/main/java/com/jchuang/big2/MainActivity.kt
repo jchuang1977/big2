@@ -177,6 +177,9 @@ class MainActivity:ComponentActivity() {
     var motionOptions by remember { mutableStateOf(false) }
     val classic=LocalTea.current.classic
     val motion=rememberTableMotion(r)
+    val sound=LocalTeaSfx.current
+    val soundEnabled=LocalTea.current.soundEnabled
+    LaunchedEffect(motion.soundSequence){if(motion.soundSequence>0)sound.play(motion.soundCue,soundEnabled)}
     val done=r.winner>=0 || r.aborted
     val myTurn=r.turn==r.you && !done && (!online || (s.connected && r.myTurnControl))
     LaunchedEffect(r.gameId,r.revision,myTurn){m.prepareSelection()}

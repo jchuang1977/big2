@@ -3,6 +3,8 @@ package com.jchuang.big2
 import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.SystemClock
@@ -33,12 +35,28 @@ import java.io.File
     var budgetLevel by mutableIntStateOf(0)
     var active by mutableStateOf(true)
     var systemMotion by mutableStateOf(ValueAnimator.areAnimatorsEnabled())
+    var soundEnabled by mutableStateOf(prefs.getBoolean("sound",true))
     val level get()=if(!active || !systemMotion || classic)3 else when(mode){MotionMode.AUTO->budgetLevel;MotionMode.FULL->0;MotionMode.REDUCED->2}
     fun chooseMode(value:MotionMode){mode=value;budgetLevel=0;prefs.edit().putInt("motion",value.ordinal).apply()}
     fun chooseClassic(value:Boolean){classic=value;prefs.edit().putBoolean("classic",value).apply()}
+    fun chooseSound(value:Boolean){soundEnabled=value;prefs.edit().putBoolean("sound",value).apply()}
 }
 internal val LocalTea=staticCompositionLocalOf<TeaSettings>{error("Tea host missing")}
+internal val LocalTeaSfx=staticCompositionLocalOf<TeaSfx>{error("Sound host missing")}
 internal object TeaSession { var expectDeal=false }
+
+/** Three short generated PCM cues, loaded once and kept separate from game state. */
+internal class TeaSfx(context:Context) {
+    private val pool=SoundPool.Builder().setMaxStreams(2).setAudioAttributes(
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
+    private val samples=mapOf("play" to pool.load(context,R.raw.sfx_card,1),"win" to pool.load(context,R.raw.sfx_win,1),"loss" to pool.load(context,R.raw.sfx_loss,1))
+    private val ready=mutableSetOf<Int>()
+    private var pending:String?=null
+    init {pool.setOnLoadCompleteListener { _,id,status -> synchronized(this){if(status==0){ready.add(id);if(pending?.let(samples::get)==id){playNow(id);pending=null}}}}}
+    @Synchronized fun play(cue:String,enabled:Boolean){if(!enabled)return;val id=samples[cue]?:return;if(id in ready)playNow(id)else pending=cue}
+    private fun playNow(id:Int){pool.play(id,.5f,.5f,1,0,1f)}
+    fun release(){pool.release()}
+}
 
 /** Debug latency is app input callback to the next UI draw, not ADB round-trip time. */
 internal object TeaPerf {
@@ -77,6 +95,8 @@ internal fun teaInput(action:()->Unit){TeaPerf.input();action()}
 
 @Composable internal fun TeaMotionHost(activity:Activity,content:@Composable ()->Unit) {
     val settings=remember{TeaSettings(activity)}
+    val sfx=remember(activity){TeaSfx(activity)}
+    DisposableEffect(sfx){onDispose{sfx.release()}}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle){
         val observer=LifecycleEventObserver {_,event->
@@ -111,7 +131,7 @@ internal fun teaInput(action:()->Unit){TeaPerf.input();action()}
         onDispose{view.viewTreeObserver.removeOnDrawListener(listener)}
     }
     val clock=rememberTeaTime(settings)
-    CompositionLocalProvider(LocalTea provides settings,LocalTeaTime provides clock){
+    CompositionLocalProvider(LocalTea provides settings,LocalTeaTime provides clock,LocalTeaSfx provides sfx){
         Box(Modifier.fillMaxSize()){content()}
     }
 }
@@ -125,6 +145,10 @@ internal fun teaInput(action:()->Unit){TeaPerf.input();action()}
         }
     }
     Text(when(tea.mode){MotionMode.AUTO->"依手機表現調整雨霧、光影與角色動作。";MotionMode.FULL->"完整角色演出與雨夜光影。";MotionMode.REDUCED->"保留茶館風格與必要反應，減少環境動態。"},fontSize=13.sp)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+        Text("遊戲音效",modifier=Modifier.weight(1f),fontSize=14.sp)
+        Switch(checked=tea.soundEnabled,onCheckedChange=tea::chooseSound)
+    }
     if(BuildConfig.DEBUG)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
         Text("經典畫面（比較測試）",modifier=Modifier.weight(1f),fontSize=12.sp)
         Switch(checked=tea.classic,onCheckedChange=tea::chooseClassic)
@@ -135,10 +159,13 @@ internal fun teaInput(action:()->Unit){TeaPerf.input();action()}
     var event by mutableStateOf<Event?>(null)
     var sequence by mutableIntStateOf(0)
     var deal by mutableStateOf(false)
+    var lastWinner by mutableIntStateOf(-1)
+    var soundCue by mutableStateOf("")
+    var soundSequence by mutableIntStateOf(0)
 }
 
 @Composable internal fun rememberTableMotion(r:Snapshot):TableMotion {
-    val state=remember(r.gameId){TableMotion()}
+    val state=remember(r.gameId){TableMotion().apply{lastWinner=r.winner}}
     val cursor=remember(r.gameId){SceneEvents().apply{sync(r.gameId,r.events)}}
     val active=LocalTea.current.active
     LaunchedEffect(r.gameId){
@@ -151,8 +178,13 @@ internal fun teaInput(action:()->Unit){TeaPerf.input();action()}
         if(!active){cursor.sync(r.gameId,r.events);state.event=null}
         else cursor.next(r.gameId,r.events)?.let { event ->
             state.event=event;state.sequence++
+            if(event.cards.isNotEmpty()){state.soundCue="play";state.soundSequence++}
             delay(1000);state.event=null
         }
+    }
+    LaunchedEffect(r.gameId,r.winner){
+        if(state.lastWinner<0 && r.winner>=0){state.soundCue=if(r.winner==r.you)"win" else "loss";state.soundSequence++}
+        state.lastWinner=r.winner
     }
     return state
 }
